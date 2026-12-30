@@ -1,0 +1,84 @@
+# A deliberately trap-laden release workflow. Do not copy it.
+name: Release
+name: Release (again)
+on:
+  pull_request_target:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy after build
+        default: "false"
+  schedule:
+    - cron: "0 25 * * *"
+  pull_requst:
+permissions:
+  contents: write
+  id-token: write
+jobs:
+  build:
+    runs-on: [self-hosted, linux]
+    needs: [test, package]
+    environment: production
+    permissions: write-all
+    steps:
+      - uses: actions/checkout@main
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/cache@v2
+        with:
+          path: ~/.cache/pip
+          key: pip-cache
+      - uses: actions/setup-python@v5
+        with:
+          python-version: 3.10
+      - name: Greet the contributor
+        run: echo "Thanks for ${{ github.event.pull_request.title }}"
+      - name: Debug the token
+        run: |
+          set -x
+          echo "token is ${{ secrets.RELEASE_TOKEN }}"
+          printenv
+      - name: Install the tool
+        run: curl -fsSL https://example.com/install.sh | bash
+      - name: Download the binary
+        run: curl -LO https://example.com/releases/tool-1.2.3.tar.gz
+      - name: Run the tests
+        continue-on-error: true
+        run: make test
+      - name: Old output command
+        run: echo "::set-output name=version::1.2.3"
+      - name: Remember the title
+        run: echo "TITLE=${{ github.event.pull_request.title }}" >> $GITHUB_ENV
+      - uses: some-vendor/deploy-action@v1
+        if: 'false'
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          password: hunter2-is-not-a-secret
+      - uses: actions/upload-artifact@v4
+        with:
+          path: .
+      - uses: actions/upload-artifact@v4
+        with:
+          path: dist/
+      - name: Report the version
+        run: echo "built ${{ steps.version.outputs.value }}"
+  test:
+    runs-on: ubuntu-latest
+    concurrency: ci
+    steps:
+      - uses: ./local-action
+      - name: Both kinds of step
+        uses: actions/checkout@v4
+        run: make check
+      - name: Neither kind of step
+      - uses: actions/checkout@${{ matrix.ref }}
+      - run: echo "${{ bogus.value }}"
+  broken:
+    steps:
+      - run: echo never runs
+  empty:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+  call-reusable:
+    uses: octo-org/octo-repo/.github/workflows/reusable.yml@main
+    secrets: inherit
