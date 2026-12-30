@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "actions-traps"
+version = "0.1.0"
+description = "Scan GitHub Actions workflows for traps: pwn-request checkouts, script injection, unpinned actions, write-all permissions, echoed secrets, cache poisoning, self-hosted runners on forks, curl piped to a shell"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+
+[project.scripts]
+actions-traps = "actions_traps.cli:main"
+
+[tool.setuptools]
+packages = ["actions_traps"]
